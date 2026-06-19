@@ -1,0 +1,16 @@
+{
+    "name": "kongofiscal/kongoconnect-php",
+    "description": "Official PHP SDK for KongoConnect Platform",
+    "type": "library",
+    "require": {
+        "php": ">=8.0",
+        "ext-curl": "*",
+        "ext-json": "*",
+        "ext-openssl": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "KongoConnect\\Sdk\\": "src/"
+        }
+    }
+}

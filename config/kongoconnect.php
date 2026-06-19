@@ -1,0 +1,24 @@
+<?php
+
+return [
+    /*
+    |--------------------------------------------------------------------------
+    | KongoConnect License Key
+    |--------------------------------------------------------------------------
+    |
+    | This is the license key provided by KongoFiscal. It is used to securely
+    | sign and encrypt all outgoing payloads.
+    |
+    */
+    'license_key' => env('KONGO_LICENSE_KEY', ''),
+
+    /*
+    |--------------------------------------------------------------------------
+    | KongoFiscal Base URL
+    |--------------------------------------------------------------------------
+    |
+    | The base URL of the KongoFiscal Middleware API.
+    |
+    */
+    'base_url' => env('KONGO_BASE_URL', 'https://localhost:5001'),
+];
