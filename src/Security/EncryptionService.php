@@ -21,7 +21,7 @@ class EncryptionService
         );
 
         if ($cipherText === false) {
-            throw new Exception(""Encryption failed"");
+            throw new Exception("Encryption failed");
         }
 
         return $cipherText;
@@ -39,7 +39,7 @@ class EncryptionService
         );
 
         if ($plainText === false) {
-            throw new Exception(""Decryption failed"");
+            throw new Exception("Decryption failed");
         }
 
         return $plainText;

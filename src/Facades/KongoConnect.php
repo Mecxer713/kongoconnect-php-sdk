@@ -10,16 +10,16 @@ class KongoConnect
 {
     private static ?KongoFiscalClient $client = null;
 
-    public static function init(?string $licenseKey = null, ?string $baseUrl = null): void
+    public static function init(?string $licenseKey = null, ?string $deviceToken = null, ?string $baseUrl = null): void
     {
-        $config = new ConnectorConfiguration($licenseKey, $baseUrl);
+        $config = new ConnectorConfiguration($licenseKey, $deviceToken, $baseUrl);
         self::$client = new KongoFiscalClient($config);
     }
 
     public static function getClient(): KongoFiscalClient
     {
         if (self::$client === null) {
-            throw new \RuntimeException(""KongoConnect Facade has not been initialized. Call KongoConnect::init() first."");
+            throw new \RuntimeException("KongoConnect Facade has not been initialized. Call KongoConnect::init() first.");
         }
         return self::$client;
     }

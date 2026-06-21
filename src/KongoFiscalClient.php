@@ -21,17 +21,12 @@ class KongoFiscalClient
         $this->config = $config;
         $this->encryptionService = new EncryptionService();
         
-        // Derive or pad key to 32 bytes for AES-256
-        $keyBytes = base64_decode($config->licenseKey);
-        if ($keyBytes === false || strlen($keyBytes) < 32) {
-            $keyBytes = str_pad($config->licenseKey, 32, '0');
-        }
-        $this->encryptionKey = substr($keyBytes, 0, 32);
+        $this->encryptionKey = hash('sha256', $config->licenseKey . $config->deviceToken, true);
     }
 
     public function sendTransaction(FiscalTransactionRequest $request)
     {
-        return $this->executeRequest('api/transactions', $request);
+        return $this->executeRequest('api/v1/fiscal-transactions', $request);
     }
 
     private function executeRequest(string $endpoint, $requestData)
@@ -44,7 +39,11 @@ class KongoFiscalClient
                 $currentTry++;
                 
                 // Serialize
-                $plainTextJson = json_encode($requestData);
+                $dataToSerialize = $requestData;
+                if ($requestData instanceof \KongoConnect\Sdk\Models\FiscalTransactionRequest) {
+                    $dataToSerialize = $requestData->payload;
+                }
+                $plainTextJson = json_encode($dataToSerialize);
 
                 // Encrypt
                 $nonce = null;
@@ -54,8 +53,8 @@ class KongoFiscalClient
                 $dt = new DateTime('now', new DateTimeZone('UTC'));
                 
                 $payload = [
-                    'nonce' => base64_encode($nonce),
-                    'cipherText' => base64_encode($cipherText),
+                    'iv' => base64_encode($nonce),
+                    'encrypted_payload' => base64_encode($cipherText),
                     'tag' => base64_encode($tag),
                     'timestamp' => $dt->format('Y-m-d\TH:i:s\Z'),
                     'requestId' => $this->encryptionService->generateRequestId()
@@ -70,33 +69,43 @@ class KongoFiscalClient
                 curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($payload));
                 curl_setopt($ch, CURLOPT_HTTPHEADER, [
                     'Content-Type: application/json',
-                    'X-Kongo-License: ' . $this->config->licenseKey
+                    'X-Api-Key: ' . $this->config->licenseKey,
+                    'X-Device-Token: ' . $this->config->deviceToken
                 ]);
 
                 $response = curl_exec($ch);
                 $httpCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
                 curl_close($ch);
 
-                if ($httpCode < 200 || $httpCode >= 300) {
-                    throw new KongoFiscalApiException(""API Error: HTTP $httpCode"", $httpCode);
-                }
-
                 $encryptedResponse = json_decode($response, true);
-                if (!$encryptedResponse || !isset($encryptedResponse['cipherText'])) {
-                    throw new KongoFiscalApiException(""Invalid response format"", 500);
+                $decryptedJson = null;
+
+                if ($encryptedResponse && isset($encryptedResponse['encrypted_payload'])) {
+                    $resNonce = base64_decode($encryptedResponse['iv']);
+                    $resCipher = base64_decode($encryptedResponse['encrypted_payload']);
+                    $resTag = base64_decode($encryptedResponse['tag']);
+
+                    try {
+                        $decryptedJson = $this->encryptionService->decrypt($resCipher, $this->encryptionKey, $resNonce, $resTag);
+                    } catch (\Exception $e) {
+                        // Decryption failed
+                    }
                 }
 
-                $resNonce = base64_decode($encryptedResponse['nonce']);
-                $resCipher = base64_decode($encryptedResponse['cipherText']);
-                $resTag = base64_decode($encryptedResponse['tag']);
+                if ($httpCode < 200 || $httpCode >= 300) {
+                    $errorDetails = $decryptedJson ? $decryptedJson : $response;
+                    throw new KongoFiscalApiException("API Error: HTTP $httpCode - " . $errorDetails, $httpCode);
+                }
 
-                $decryptedJson = $this->encryptionService->decrypt($resCipher, $this->encryptionKey, $resNonce, $resTag);
+                if (!$decryptedJson) {
+                    throw new KongoFiscalApiException("Invalid response format", 500);
+                }
                 
                 return json_decode($decryptedJson, true);
 
             } catch (\Exception $ex) {
                 if ($currentTry >= $maxRetries) {
-                    throw new KongoFiscalApiException(""Failed after $maxRetries attempts: "" . $ex->getMessage(), 500, $ex);
+                    throw new KongoFiscalApiException("Failed after $maxRetries attempts: " . $ex->getMessage(), 500, $ex);
                 }
                 sleep(pow(2, $currentTry)); // Exponential backoff
             }
