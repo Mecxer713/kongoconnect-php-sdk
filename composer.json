@@ -2,6 +2,13 @@
     "name": "kongofiscal/kongoconnect-php",
     "description": "Official PHP SDK for KongoConnect Platform",
     "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "KongoConnect",
+            "email": "mecxer@gmail.com"
+        }
+    ],
     "require": {
         "php": ">=8.0",
         "ext-curl": "*",
