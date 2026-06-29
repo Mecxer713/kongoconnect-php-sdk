@@ -12,11 +12,12 @@ composer require kongofiscal/kongoconnect-php
 
 ## Configuration (Variables d'Environnement)
 
-Le SDK récupère automatiquement la configuration depuis vos variables d'environnement (`.env` ou système). Ajoutez-y ces deux clés :
+Le SDK récupère automatiquement la configuration depuis vos variables d'environnement (`.env` ou système). Ajoutez-y ces trois clés :
 
 ```env
 KONGO_LICENSE_KEY=votre_cle_de_licence_ici
-KONGO_BASE_URL=https://api.kongofiscal.cd
+KONGO_DEVICE_TOKEN=votre_token_appareil_ici
+KONGO_BASE_URL=https://localhost:5001
 ```
 
 ## Utilisation
